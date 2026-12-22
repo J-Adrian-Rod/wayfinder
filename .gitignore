@@ -1,0 +1,23 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Raw footage, model weights, and private trajectory exports (never commit)
+data/
+outputs/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.pt
+*.zip
+wayfinder_phase_*_output/

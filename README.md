@@ -1,0 +1,91 @@
+# WAYFINDER — Intelligent Guest Flow Analytics
+
+An end-to-end computer vision, spatial analytics, forecasting, and operational simulation prototype for analyzing pedestrian movement in physical environments (attractions, concourses, queues, and plazas).
+
+> **Portfolio context:** Designed by Adrian Rodriguez to bridge computer vision, spatial data science, and operational decision-support across attraction/venue design and mobility analytics. Research/portfolio prototype—not a safety-rated crowd management system.
+
+---
+
+## Launch Directly in Google Colab (T4 GPU)
+
+| Notebook | Purpose | Launch |
+|---|---|---|
+| **Phase 1 v3 — Aerial Detection & Tracking** | Compare full-frame vs. overlapping tiled YOLO11 (`IoU + IoS` global NMS), run single-tracker ByteTrack, render annotated tracking MP4, inspect fragmentation/jump diagnostics | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_1_v3_Aerial_Tracking.ipynb) |
+| **Phase 2 — Spatial Analytics & Bottlenecks** | Polygon zones, directed gap-safe screenlines, optional 4-point homography floor-plane calibration, left/right-censored dwell + Kaplan-Meier medians, candidate congestion index | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_2_Spatial_Analytics.ipynb) |
+
+**Colab + Google Drive workflow:** Both notebooks automatically mount Google Drive when run in Colab, auto-locate `/content/drive/MyDrive/people_walking.mp4`, and persist exported ZIPs and annotated tracking MP4s to `/content/drive/MyDrive/WAYFINDER/outputs/`.
+
+---
+
+## Architecture & Roadmap
+
+```text
+Prerecorded Video -> YOLO11 (Full vs. Tiled + Global IoU/IoS NMS) -> Global ByteTrack
+  -> Structured Track & Occupancy Tables -> Phase 2 Spatial Zones, Screenlines & Censored Dwell
+  -> Phase 3 Route Clustering -> Phase 4 Congestion Forecasting -> Phase 5 Simulation -> Phase 6 Dashboard
+```
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 1** | Aerial detection experiments, global ByteTrack, annotated MP4, continuity diagnostics | Built & tested — ready for real-footage validation in Colab |
+| **Phase 2** | Polygon zones, boundary crossings, planar homography calibration, Kaplan-Meier dwell, bottleneck scoring | Built & tested — wired to Phase 1 CSV/ZIP schema |
+| **Phase 3** | Trajectory clustering & origin-destination route discovery (DBSCAN / zone sequences) | Planned |
+| **Phase 4** | Time-series zone occupancy forecasting vs. persistence baselines | Planned |
+| **Phase 5** | Agent-based / queue layout simulation & sensitivity analysis | Planned |
+| **Phase 6** | Interactive decision-support dashboard (Streamlit / Plotly) | Planned |
+
+---
+
+## Repository Structure
+
+```text
+wayfinder/
+├── docs/
+│   └── WAYFINDER_Project_Outline.md
+├── notebooks/
+│   ├── WAYFINDER_Phase_1_v2_Aerial_Tracking.ipynb   # Preserved v2 baseline
+│   ├── WAYFINDER_Phase_1_v3_Aerial_Tracking.ipynb   # Upgraded Colab + Drive + local notebook
+│   └── WAYFINDER_Phase_2_Spatial_Analytics.ipynb    # Spatial analytics & bottleneck notebook
+├── src/wayfinder/
+│   ├── detection.py      # Full-frame & tiled YOLO11, IoU+IoS NMS, box filtering, IoU metrics
+│   ├── tracking.py       # Single global ByteTrack, annotated MP4 renderer, track diagnostics
+│   ├── analytics.py      # Phase 1 quality summaries, heatmaps, ZIP bundle export
+│   ├── spatial.py        # Homography calibration, zones, screenlines, KM dwell, bottlenecks
+│   ├── spatial_viz.py    # Phase 2 charts & ZIP bundle export
+│   ├── cli.py            # Phase 1 CLI runner
+│   └── phase2_cli.py     # Phase 2 CLI runner
+├── tests/
+│   ├── test_phase1.py
+│   └── test_phase2.py
+└── pyproject.toml
+```
+
+---
+
+## Local Quickstart
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+
+# Run test suite (Phase 1 + Phase 2)
+pytest -v
+
+# Run Phase 1 synthetic smoke test
+python -m wayfinder.cli --synthetic --output-dir outputs/synthetic_check
+
+# Run Phase 2 on synthetic bottleneck concourse (with demo floor-plane calibration)
+python -m wayfinder.phase2_cli --synthetic-plaza --calibrate-demo --output-dir outputs/phase2_demo
+
+# Run Phase 2 on any exported Phase 1 ZIP or folder
+python -m wayfinder.phase2_cli --phase1-input outputs/wayfinder_phase_1_v3_output.zip --output-dir outputs/phase2_real
+```
+
+---
+
+## Privacy, Calibration & Ethics
+
+- Raw video footage and individual-level trajectory CSVs are `.gitignore`d and kept private—only aggregated metrics and code are committed to GitHub.
+- Temporary tracking IDs are video-local associations, not persistent identities; no facial recognition or biometric profiling is used.
+- Speeds and spatial activity are explicitly labeled in pixel units (`px/s`, `person-seconds/bin`) unless planar floor-plane homography calibration is supplied and verified via reprojection RMSE.
