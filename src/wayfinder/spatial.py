@@ -213,6 +213,66 @@ def default_plaza_zones(width: int, height: int) -> tuple[list[ZonePolygon], lis
     return zones, lines
 
 
+def santa_monica_pier_zones(width: int, height: int) -> tuple[list[ZonePolygon], list[BoundaryLine]]:
+    """5-zone and 3-screenline layout calibrated to the overhead Santa Monica Pier scramble crosswalk."""
+    sx, sy = float(width) / 3840.0, float(height) / 2160.0
+
+    def pt(x: float, y: float) -> tuple[float, float]:
+        return (x * sx, y * sy)
+
+    zones = [
+        ZonePolygon(
+            name="NW Pier Waiting Corner",
+            vertices_px=(pt(420, 0), pt(1660, 0), pt(1660, 780), pt(420, 780)),
+            role="queue",
+        ),
+        ZonePolygon(
+            name="Pier Entrance Archway",
+            vertices_px=(pt(200, 780), pt(1450, 780), pt(1450, 1650), pt(200, 1650)),
+            role="entry",
+        ),
+        ZonePolygon(
+            name="Scramble Crosswalk",
+            vertices_px=(pt(1450, 0), pt(3220, 0), pt(3220, 2160), pt(1450, 2160)),
+            role="intersection",
+        ),
+        ZonePolygon(
+            name="NE Curb Approach",
+            vertices_px=(pt(3220, 0), pt(3840, 0), pt(3840, 820), pt(3220, 820)),
+            role="walkway",
+        ),
+        ZonePolygon(
+            name="SE Waiting Corner",
+            vertices_px=(pt(3220, 1280), pt(3840, 1280), pt(3840, 2160), pt(3220, 2160)),
+            role="queue",
+        ),
+    ]
+    lines = [
+        BoundaryLine(
+            name="Pier Arch Threshold",
+            p1_px=pt(1380, 780),
+            p2_px=pt(1380, 1650),
+            forward_label="exiting_pier",
+            reverse_label="entering_pier",
+        ),
+        BoundaryLine(
+            name="West Crosswalk Curb",
+            p1_px=pt(1660, 20),
+            p2_px=pt(1660, 2140),
+            forward_label="eastbound_crosswalk",
+            reverse_label="westbound_pier",
+        ),
+        BoundaryLine(
+            name="East Crosswalk Curb",
+            p1_px=pt(3220, 20),
+            p2_px=pt(3220, 2140),
+            forward_label="eastbound_city",
+            reverse_label="westbound_crosswalk",
+        ),
+    ]
+    return zones, lines
+
+
 def enrich_tracks_with_kinematics(
     tracks: pd.DataFrame,
     occupancy: pd.DataFrame,

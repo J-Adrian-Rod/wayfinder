@@ -14,6 +14,7 @@ from wayfinder.spatial import (
     enrich_tracks_with_kinematics,
     generate_synthetic_plaza_scenario,
     load_phase1_outputs,
+    santa_monica_pier_zones,
     score_candidate_bottlenecks,
 )
 from wayfinder.spatial_viz import (
@@ -34,6 +35,13 @@ def parse_args() -> argparse.Namespace:
         help="Path to Phase 1 output folder or ZIP archive (contains track_observations.csv & frame_occupancy.csv)",
     )
     parser.add_argument("--synthetic-plaza", action="store_true", help="Run built-in synthetic bottleneck concourse demo")
+    parser.add_argument(
+        "--zone-preset",
+        choices=["default_plaza", "santa_monica_pier"],
+        default="default_plaza",
+        help="Polygon zone & screenline preset",
+    )
+    parser.add_argument("--background-video", type=str, default="", help="Optional video path to use frame 0 as map background")
     parser.add_argument("--calibrate-demo", action="store_true", help="Apply an example 4-point floor-plane calibration (demo)")
     parser.add_argument("--output-dir", type=str, default="outputs/phase2_run", help="Directory for Phase 2 CSVs & charts")
     return parser.parse_args()
@@ -55,7 +63,18 @@ def main() -> None:
     width = int(meta.get("width_px", max(1280, int(tracks["x_px"].max()) + 1 if not tracks.empty else 1280)))
     height = int(meta.get("height_px", max(720, int(tracks["y_px"].max()) + 1 if not tracks.empty else 720)))
 
-    zones, lines = default_plaza_zones(width, height)
+    if args.zone_preset == "santa_monica_pier":
+        zones, lines = santa_monica_pier_zones(width, height)
+    else:
+        zones, lines = default_plaza_zones(width, height)
+
+    background_rgb = None
+    if args.background_video:
+        import cv2
+        from wayfinder.tracking import read_frame_at
+
+        bg_bgr = read_frame_at(args.background_video, 0.0)
+        background_rgb = cv2.cvtColor(bg_bgr, cv2.COLOR_BGR2RGB)
 
     if args.calibrate_demo:
         # Example planar calibration mapping the full frame to a 32m x 18m concourse floor
@@ -92,7 +111,15 @@ def main() -> None:
     print(crossing_summary[["line", "forward_count", "reverse_count", "net_flow", "flow_rate_per_min"]].to_string(index=False))
 
     plot_zone_and_screenline_map(
-        enriched, zones, lines, width, height, bottlenecks=bottlenecks, save_path=figs_dir / "zone_map.png", show=False
+        enriched,
+        zones,
+        lines,
+        width,
+        height,
+        bottlenecks=bottlenecks,
+        background_rgb=background_rgb,
+        save_path=figs_dir / "zone_map.png",
+        show=False,
     )
     plot_zone_occupancy_and_flow(
         zone_ts, crossing_events, lines, save_path=figs_dir / "occupancy_and_flow.png", show=False
