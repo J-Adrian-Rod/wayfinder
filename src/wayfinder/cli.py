@@ -184,16 +184,28 @@ def main() -> None:
         print(summary.to_string())
         print("\nTrack diagnostics:", result.diagnostics_summary)
 
+        import cv2
+
+        bg_bgr = read_frame_at(info.path, 0.0, fps=info.fps)
+        bg_rgb = cv2.cvtColor(bg_bgr, cv2.COLOR_BGR2RGB)
         heat, _, _ = compute_activity_grid(result.tracks, result.occupancy, info.width, info.height)
         plot_occupancy_and_trajectories(
             result.tracks,
             result.occupancy,
             info.width,
             info.height,
+            background_rgb=bg_rgb,
             save_prefix=figs_dir / "phase1",
             show=False,
         )
-        plot_activity_heatmap(heat, info.width, info.height, save_path=figs_dir / "phase1_heatmap.png", show=False)
+        plot_activity_heatmap(
+            heat,
+            info.width,
+            info.height,
+            background_rgb=bg_rgb,
+            save_path=figs_dir / "phase1_heatmap.png",
+            show=False,
+        )
         plot_track_diagnostics(result.track_diagnostics, save_path=figs_dir / "phase1_diagnostics.png", show=False)
 
         archive = export_phase1_bundle(

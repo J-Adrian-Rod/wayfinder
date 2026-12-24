@@ -190,3 +190,25 @@ def test_synthetic_plaza_identifies_central_bottleneck_and_exports(tmp_path: Pat
         "phase2_dwell_visits.csv",
         "phase2_candidate_bottlenecks.csv",
     }.issubset(names)
+
+
+def test_santa_monica_pier_calibrator_and_fruin_los():
+    from wayfinder.spatial import fruin_level_of_service, santa_monica_pier_calibrator, santa_monica_pier_zones
+
+    cal = santa_monica_pier_calibrator(3840, 2160)
+    assert cal.is_calibrated
+    assert cal.reprojection_rmse_m == pytest.approx(0.0, abs=1e-4)
+
+    zones, lines = santa_monica_pier_zones(3840, 2160)
+    assert len(zones) == 5
+    assert len(lines) == 3
+    crosswalk = next(z for z in zones if z.name == "Scramble Crosswalk")
+    assert 400.0 < cal.polygon_area_m2(crosswalk) < 700.0
+
+    assert fruin_level_of_service(None) == "Uncalibrated"
+    assert fruin_level_of_service(0.15).startswith("LOS A")
+    assert fruin_level_of_service(0.38).startswith("LOS B")
+    assert fruin_level_of_service(0.55).startswith("LOS C")
+    assert fruin_level_of_service(0.90).startswith("LOS D")
+    assert fruin_level_of_service(1.50).startswith("LOS E")
+    assert fruin_level_of_service(2.50).startswith("LOS F")

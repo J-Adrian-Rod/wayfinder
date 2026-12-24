@@ -34,17 +34,21 @@ def plot_zone_and_screenline_map(
     width: int,
     height: int,
     bottlenecks: pd.DataFrame | None = None,
+    calibrator: HomographyCalibrator | None = None,
     background_rgb: np.ndarray | None = None,
     title: str = "WAYFINDER Phase 2 | Zone Map & Screenlines",
     save_path: str | Path | None = None,
     show: bool = True,
 ) -> plt.Figure:
-    """Plot polygon zones (colored by candidate bottleneck status), screenlines, and trajectories."""
+    """Plot polygon zones (colored by candidate bottleneck status), screenlines, calibration anchors, and trajectories."""
     status_lookup = {}
     score_lookup = {}
+    los_lookup = {}
     if bottlenecks is not None and not bottlenecks.empty:
         status_lookup = dict(zip(bottlenecks["zone"], bottlenecks["candidate_status"]))
         score_lookup = dict(zip(bottlenecks["zone"], bottlenecks["congestion_index"]))
+        if "peak_fruin_los" in bottlenecks.columns:
+            los_lookup = dict(zip(bottlenecks["zone"], bottlenecks["peak_fruin_los"]))
 
     fig, ax = plt.subplots(figsize=(13, 7))
     if background_rgb is not None:
@@ -58,7 +62,7 @@ def plot_zone_and_screenline_map(
             g = grp.sort_values("frame")
             seg_ids = g["is_gap"].cumsum() if "is_gap" in g.columns else 0
             for _, seg in g.groupby(seg_ids):
-                ax.plot(seg["x_px"], seg["y_px"], color="#2b59c3", lw=0.9, alpha=0.35)
+                ax.plot(seg["x_px"], seg["y_px"], color="#2b59c3", lw=1.1, alpha=0.45)
 
     for z in zones:
         pts = z.as_array()
@@ -69,16 +73,18 @@ def plot_zone_and_screenline_map(
         )
         cx, cy = float(pts[:, 0].mean()), float(pts[:, 1].mean())
         score_txt = f"\nCI: {score_lookup[z.name]:.1f}" if z.name in score_lookup else ""
+        los_val = los_lookup.get(z.name, "")
+        los_txt = f" | {los_val.split(' ')[0]} {los_val.split(' ')[1]}" if los_val.startswith("LOS ") else ""
         ax.text(
             cx,
             cy,
-            f"{z.name}{score_txt}",
+            f"{z.name}{score_txt}{los_txt}",
             ha="center",
             va="center",
-            fontsize=9.5,
+            fontsize=9.2,
             fontweight="bold",
             color="#111827",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor=color, alpha=0.88),
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor=color, alpha=0.90),
         )
 
     for line in lines:
@@ -96,6 +102,20 @@ def plot_zone_and_screenline_map(
             color="#111827",
             bbox=dict(boxstyle="round,pad=0.2", facecolor="#fffbeb", edgecolor="#d97706", alpha=0.9),
         )
+
+    if calibrator is not None and calibrator.is_calibrated and calibrator.control_points_px:
+        for (px, py), (wx, wy) in zip(calibrator.control_points_px, calibrator.control_points_m):
+            ax.scatter(px, py, s=75, marker="D", color="#facc15", edgecolor="#111827", linewidth=1.2, zorder=6)
+            ax.text(
+                px + 18,
+                py - 18,
+                f"({wx:.1f}m, {wy:.1f}m)",
+                fontsize=7.8,
+                fontweight="bold",
+                color="#111827",
+                bbox=dict(boxstyle="round,pad=0.18", facecolor="#fef08a", edgecolor="#ca8a04", alpha=0.9),
+                zorder=6,
+            )
 
     ax.set(
         xlim=(0, width),

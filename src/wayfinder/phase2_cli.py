@@ -14,6 +14,7 @@ from wayfinder.spatial import (
     enrich_tracks_with_kinematics,
     generate_synthetic_plaza_scenario,
     load_phase1_outputs,
+    santa_monica_pier_calibrator,
     santa_monica_pier_zones,
     score_candidate_bottlenecks,
 )
@@ -41,8 +42,14 @@ def parse_args() -> argparse.Namespace:
         default="default_plaza",
         help="Polygon zone & screenline preset",
     )
+    parser.add_argument(
+        "--calibration-preset",
+        choices=["none", "santa_monica_pier", "demo"],
+        default="none",
+        help="Planar floor-plane homography preset",
+    )
     parser.add_argument("--background-video", type=str, default="", help="Optional video path to use frame 0 as map background")
-    parser.add_argument("--calibrate-demo", action="store_true", help="Apply an example 4-point floor-plane calibration (demo)")
+    parser.add_argument("--calibrate-demo", action="store_true", help="Alias for --calibration-preset demo")
     parser.add_argument("--output-dir", type=str, default="outputs/phase2_run", help="Directory for Phase 2 CSVs & charts")
     return parser.parse_args()
 
@@ -76,13 +83,19 @@ def main() -> None:
         bg_bgr = read_frame_at(args.background_video, 0.0)
         background_rgb = cv2.cvtColor(bg_bgr, cv2.COLOR_BGR2RGB)
 
-    if args.calibrate_demo:
-        # Example planar calibration mapping the full frame to a 32m x 18m concourse floor
+    cal_preset = "demo" if args.calibrate_demo else args.calibration_preset
+    if cal_preset == "santa_monica_pier":
+        calibrator = santa_monica_pier_calibrator(width, height)
+        print(
+            f"Calibrated floor plane: santa_monica_pier (~19.5m curb-to-curb, RMSE={calibrator.reprojection_rmse_m} m; "
+            "approximate +/-10-15% without survey control)"
+        )
+    elif cal_preset == "demo":
         calibrator = HomographyCalibrator.from_point_pairs(
             image_points_px=[(0, 0), (width, 0), (width, height), (0, height)],
             world_points_m=[(0.0, 0.0), (32.0, 0.0), (32.0, 18.0), (0.0, 18.0)],
         )
-        print(f"Calibrated floor plane (RMSE={calibrator.reprojection_rmse_m} m)")
+        print(f"Calibrated floor plane: demo 32m x 18m (RMSE={calibrator.reprojection_rmse_m} m)")
     else:
         calibrator = HomographyCalibrator.uncalibrated()
         print("Uncalibrated mode: speeds reported in px/s; density reported in person-seconds/bin.")
@@ -94,17 +107,30 @@ def main() -> None:
     bottlenecks = score_candidate_bottlenecks(zone_summary, dwell_summary, enriched, calibrator=calibrator)
 
     print("\n=== Zone Summary & Candidate Bottlenecks ===")
-    cols = [
-        "zone",
-        "mean_occupancy",
-        "peak_occupancy",
-        "median_speed_m_s" if calibrator.is_calibrated else "median_speed_px_s",
-        "km_median_dwell_s",
-        "censored_pct",
-        "congestion_index",
-        "candidate_status",
-        "drivers",
-    ]
+    if calibrator.is_calibrated:
+        cols = [
+            "zone",
+            "area_m2",
+            "mean_occupancy",
+            "peak_density_p_m2",
+            "peak_fruin_los",
+            "median_speed_m_s",
+            "censored_pct",
+            "congestion_index",
+            "candidate_status",
+        ]
+    else:
+        cols = [
+            "zone",
+            "mean_occupancy",
+            "peak_occupancy",
+            "median_speed_px_s",
+            "km_median_dwell_s",
+            "censored_pct",
+            "congestion_index",
+            "candidate_status",
+            "drivers",
+        ]
     print(bottlenecks[cols].to_string(index=False))
 
     print("\n=== Directed Screenline Crossings ===")
@@ -117,6 +143,7 @@ def main() -> None:
         width,
         height,
         bottlenecks=bottlenecks,
+        calibrator=calibrator,
         background_rgb=background_rgb,
         save_path=figs_dir / "zone_map.png",
         show=False,

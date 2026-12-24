@@ -142,6 +142,7 @@ def plot_occupancy_and_trajectories(
     height: int,
     label: str = "Observed video",
     min_track_seconds: float = 0.4,
+    background_rgb: np.ndarray | None = None,
     save_prefix: str | Path | None = None,
     show: bool = True,
 ) -> tuple[plt.Figure, plt.Figure]:
@@ -167,7 +168,11 @@ def plot_occupancy_and_trajectories(
         plt.close(fig_occ)
 
     sample_interval = float(occupancy["sample_seconds"].median())
-    fig_trj, ax_trj = plt.subplots(figsize=(12, 6))
+    fig_trj, ax_trj = plt.subplots(figsize=(12, 6.5))
+    if background_rgb is not None:
+        ax_trj.imshow(background_rgb, alpha=0.58)
+    else:
+        ax_trj.set_facecolor("#f8fafc")
     if tracks.empty:
         ax_trj.text(width / 2, height / 2, "No assigned tracks", ha="center")
     else:
@@ -179,7 +184,7 @@ def plot_occupancy_and_trajectories(
                 continue
             groups = g["time_s"].diff().gt(gap_limit).cumsum()
             for _, seg in g.groupby(groups):
-                ax_trj.plot(seg["x_px"], seg["y_px"], lw=1.1, alpha=0.65)
+                ax_trj.plot(seg["x_px"], seg["y_px"], lw=1.7 if background_rgb is not None else 1.1, alpha=0.85)
     ax_trj.set(
         xlim=(0, width),
         ylim=(height, 0),
@@ -205,19 +210,33 @@ def plot_activity_heatmap(
     width: int,
     height: int,
     label: str = "Observed video",
+    background_rgb: np.ndarray | None = None,
     save_path: str | Path | None = None,
     show: bool = True,
 ) -> plt.Figure:
-    """Plot duration-weighted person-seconds per spatial bin."""
-    fig, ax = plt.subplots(figsize=(12, 6))
-    im = ax.imshow(
-        heat.T,
-        extent=[0, width, height, 0],
-        origin="upper",
-        cmap="magma",
-        interpolation="nearest",
-        aspect="equal",
-    )
+    """Plot duration-weighted person-seconds per spatial bin (optionally over the video frame)."""
+    fig, ax = plt.subplots(figsize=(12, 6.5))
+    if background_rgb is not None:
+        ax.imshow(background_rgb, alpha=0.55)
+        masked_heat = np.ma.masked_where(heat.T <= 0, heat.T)
+        im = ax.imshow(
+            masked_heat,
+            extent=[0, width, height, 0],
+            origin="upper",
+            cmap="magma",
+            interpolation="nearest",
+            aspect="equal",
+            alpha=0.72,
+        )
+    else:
+        im = ax.imshow(
+            heat.T,
+            extent=[0, width, height, 0],
+            origin="upper",
+            cmap="magma",
+            interpolation="nearest",
+            aspect="equal",
+        )
     fig.colorbar(im, ax=ax, label="Estimated person-seconds / image bin")
     ax.set(xlabel="Image x (pixels)", ylabel="Image y (pixels)", title=f"{label} | spatial activity")
     plt.tight_layout()
