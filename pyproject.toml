@@ -13,6 +13,7 @@ dependencies = [
     "pandas",
     "matplotlib",
     "opencv-python-headless",
+    "scikit-learn",
     "ultralytics",
     "supervision==0.26.1",
 ]

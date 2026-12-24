@@ -1,4 +1,4 @@
-"""WAYFINDER — Intelligent Guest Flow Analytics (Phases 1 & 2)."""
+"""WAYFINDER — Intelligent Guest Flow Analytics (Phases 1, 2 & 3)."""
 
 from wayfinder.analytics import (
     compute_activity_grid,
@@ -17,6 +17,22 @@ from wayfinder.detection import (
     detect_frame,
     nms_xyxy,
     tile_bounds,
+)
+from wayfinder.routes import (
+    RouteClusteringConfig,
+    cluster_trajectories_dbscan,
+    compress_zone_sequence,
+    compute_cluster_stability,
+    compute_od_matrix,
+    extract_trajectory_features,
+    resample_polyline,
+    sweep_dbscan_eps,
+)
+from wayfinder.routes_viz import (
+    export_phase3_bundle,
+    plot_od_matrix_and_behaviors,
+    plot_route_clusters_map,
+    plot_route_profiles_and_sweep,
 )
 from wayfinder.spatial import (
     BoundaryLine,
@@ -57,11 +73,16 @@ __all__ = [
     "DEFAULT_EXPERIMENTS",
     "DetectorConfig",
     "HomographyCalibrator",
+    "RouteClusteringConfig",
     "TrackingConfig",
     "ZonePolygon",
     "axis_starts",
+    "cluster_trajectories_dbscan",
+    "compress_zone_sequence",
     "compute_activity_grid",
+    "compute_cluster_stability",
     "compute_detection_metrics",
+    "compute_od_matrix",
     "compute_spatial_speed_grid",
     "compute_track_diagnostics",
     "compute_zone_dwell_times",
@@ -72,6 +93,9 @@ __all__ = [
     "enrich_tracks_with_kinematics",
     "export_phase1_bundle",
     "export_phase2_bundle",
+    "export_phase3_bundle",
+    "extract_trajectory_features",
+    "fruin_level_of_service",
     "generate_synthetic_plaza_scenario",
     "generate_synthetic_tracks",
     "kaplan_meier_median",
@@ -81,14 +105,21 @@ __all__ = [
     "plot_detections",
     "plot_dwell_and_bottlenecks",
     "plot_occupancy_and_trajectories",
+    "plot_od_matrix_and_behaviors",
+    "plot_route_clusters_map",
+    "plot_route_profiles_and_sweep",
     "plot_speed_vs_activity_maps",
     "plot_track_diagnostics",
     "plot_zone_and_screenline_map",
     "plot_zone_occupancy_and_flow",
     "probe_video",
     "read_frame_at",
+    "resample_polyline",
+    "santa_monica_pier_calibrator",
+    "santa_monica_pier_zones",
     "score_candidate_bottlenecks",
     "summarize_phase1",
+    "sweep_dbscan_eps",
     "tile_bounds",
     "track_video",
 ]

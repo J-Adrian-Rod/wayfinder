@@ -11,25 +11,26 @@ An end-to-end computer vision, spatial analytics, forecasting, and operational s
 | Notebook | Purpose | Launch |
 |---|---|---|
 | **Phase 1 v3 — Aerial Detection & Tracking** | Compare full-frame vs. overlapping tiled YOLO11 (`IoU + IoS` global NMS), run single-tracker ByteTrack, render annotated tracking MP4, inspect fragmentation/jump diagnostics | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_1_v3_Aerial_Tracking.ipynb) |
-| **Phase 2 — Spatial Analytics & Bottlenecks** | Polygon zones, directed gap-safe screenlines, optional 4-point homography floor-plane calibration, left/right-censored dwell + Kaplan-Meier medians, candidate congestion index | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_2_Spatial_Analytics.ipynb) |
+| **Phase 2 — Spatial Analytics & Bottlenecks** | Polygon zones, directed gap-safe screenlines, 4-point homography floor-plane calibration, left/right-censored dwell + Kaplan-Meier medians, Fruin LOS & candidate congestion index | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_2_Spatial_Analytics.ipynb) |
+| **Phase 3 — Route Discovery & O–D Flow** | Arc-length trajectory resampling, DBSCAN route clustering, subsample ARI stability evaluation, behavioral profiling, and Origin–Destination (O–D) flow matrices | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J-Adrian-Rod/wayfinder/blob/main/notebooks/WAYFINDER_Phase_3_Route_Discovery.ipynb) |
 
-**Colab + Google Drive workflow:** Both notebooks automatically mount Google Drive when run in Colab, auto-locate `/content/drive/MyDrive/people_walking.mp4`, and persist exported ZIPs and annotated tracking MP4s to `/content/drive/MyDrive/WAYFINDER/outputs/`.
+**Colab + Google Drive workflow:** All notebooks automatically mount Google Drive when run in Colab, auto-locate `/content/drive/MyDrive/people_walking.mp4` and exported Phase 1 bundles, and persist outputs to `/content/drive/MyDrive/WAYFINDER/outputs/`.
 
 ---
 
 ## Architecture & Roadmap
 
 ```text
-Prerecorded Video -> YOLO11 (Full vs. Tiled + Global IoU/IoS NMS) -> Global ByteTrack
-  -> Structured Track & Occupancy Tables -> Phase 2 Spatial Zones, Screenlines & Censored Dwell
-  -> Phase 3 Route Clustering -> Phase 4 Congestion Forecasting -> Phase 5 Simulation -> Phase 6 Dashboard
+Prerecorded Video -> YOLO11s (Tiled + Global IoU/IoS NMS) -> Global ByteTrack
+  -> Structured Track & Occupancy Tables -> Phase 2 Spatial Zones, Homography, Fruin LOS & Censored Dwell
+  -> Phase 3 Route Clustering & O-D Matrix -> Phase 4 Congestion Forecasting -> Phase 5 Simulation -> Phase 6 Dashboard
 ```
 
 | Phase | Scope | Status |
 |---|---|---|
-| **Phase 1** | Aerial detection experiments, global ByteTrack, annotated MP4, continuity diagnostics | Built & tested — ready for real-footage validation in Colab |
-| **Phase 2** | Polygon zones, boundary crossings, planar homography calibration, Kaplan-Meier dwell, bottleneck scoring | Built & tested — wired to Phase 1 CSV/ZIP schema |
-| **Phase 3** | Trajectory clustering & origin-destination route discovery (DBSCAN / zone sequences) | Planned |
+| **Phase 1** | Aerial detection experiments, global ByteTrack, annotated MP4, continuity diagnostics | Validated on 4K Santa Monica Pier footage |
+| **Phase 2** | Polygon zones, boundary crossings, 4-point homography calibration, Fruin LOS, Kaplan-Meier dwell, bottleneck scoring | Validated on real tracks (`1.31 m/s` crosswalk vs. `0.30 m/s` NW queue) |
+| **Phase 3** | Trajectory clustering (DBSCAN), subsample ARI stability, behavioral profiling & O–D flow matrices | Built & validated on real + synthetic tracks |
 | **Phase 4** | Time-series zone occupancy forecasting vs. persistence baselines | Planned |
 | **Phase 5** | Agent-based / queue layout simulation & sensitivity analysis | Planned |
 | **Phase 6** | Interactive decision-support dashboard (Streamlit / Plotly) | Planned |
@@ -45,18 +46,23 @@ wayfinder/
 ├── notebooks/
 │   ├── WAYFINDER_Phase_1_v2_Aerial_Tracking.ipynb   # Preserved v2 baseline
 │   ├── WAYFINDER_Phase_1_v3_Aerial_Tracking.ipynb   # Upgraded Colab + Drive + local notebook
-│   └── WAYFINDER_Phase_2_Spatial_Analytics.ipynb    # Spatial analytics & bottleneck notebook
+│   ├── WAYFINDER_Phase_2_Spatial_Analytics.ipynb    # Calibrated spatial analytics & bottlenecks
+│   └── WAYFINDER_Phase_3_Route_Discovery.ipynb      # Route clustering, stability & O-D flow
 ├── src/wayfinder/
 │   ├── detection.py      # Full-frame & tiled YOLO11, IoU+IoS NMS, box filtering, IoU metrics
 │   ├── tracking.py       # Single global ByteTrack, annotated MP4 renderer, track diagnostics
-│   ├── analytics.py      # Phase 1 quality summaries, heatmaps, ZIP bundle export
-│   ├── spatial.py        # Homography calibration, zones, screenlines, KM dwell, bottlenecks
+│   ├── analytics.py      # Phase 1 quality summaries, street-overlaid heatmaps, ZIP export
+│   ├── spatial.py        # Homography calibration, zones, screenlines, Fruin LOS, KM dwell, bottlenecks
 │   ├── spatial_viz.py    # Phase 2 charts & ZIP bundle export
+│   ├── routes.py         # Resampled DBSCAN route clustering, ARI stability, behaviors, O-D matrix
+│   ├── routes_viz.py     # Route cluster arrow map, O-D matrix heatmap, eps sensitivity & ZIP export
 │   ├── cli.py            # Phase 1 CLI runner
-│   └── phase2_cli.py     # Phase 2 CLI runner
+│   ├── phase2_cli.py     # Phase 2 CLI runner
+│   └── phase3_cli.py     # Phase 3 CLI runner
 ├── tests/
 │   ├── test_phase1.py
-│   └── test_phase2.py
+│   ├── test_phase2.py
+│   └── test_phase3.py
 └── pyproject.toml
 ```
 
